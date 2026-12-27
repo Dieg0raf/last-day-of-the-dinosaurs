@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Last Afternoon</title>
+<meta name="description" content="The Last Afternoon: a third-person 3D dinosaur game with a choice of armour and costumes that runs in the browser, set 66 million years ago on the day the Chicxulub asteroid lands. Walk past herds of Triceratops, Edmontosaurus and Alamosaurus, collect three power cells from stations near a Tyrannosaurus rex and a raptor pack, then survive the impact, shown at its real speed, and go home through the gate.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#20281d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6b3c'/%3E%3Cpath d='M6 24c4-1 6-4 7-8 1-5 4-8 9-8 3 0 5 2 5 4 0 3-3 3-6 4-3 1-3 3-3 8' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="load">
+<canvas id="view" tabindex="0" aria-label="The game view"></canvas>
+<div id="hurt"></div>
+<div id="hud" hidden>
+  <div id="task"><p id="taskn"></p><p id="taskt"></p><p id="tasks"></p></div>
+  <div id="clock"><p id="clockt"></p><p id="clockl"></p></div>
+  <div id="ring"></div>
+  <div id="mark"><svg viewBox="0 0 44 52" aria-hidden="true"><path class="pin" d="M22 50 9.5 34.8A17 17 0 1 1 34.5 34.8z"/><circle cx="22" cy="20" r="6.5"/></svg><i class="arrow"></i><b id="markd"></b></div>
+  <p id="warn" role="status"></p>
+  <div id="ask"><kbd>E</kbd><span><b id="askt"></b><i><i id="askr"></i></i></span></div>
+  <div id="say" aria-live="polite"><b id="saywho">Mara</b><span id="sayt"></span></div>
+  <div id="help"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span><kbd>Shift</kbd> run</span><span><kbd>C</kbd> crouch</span><span><kbd>M</kbd> map</span></div>
+  <div id="body"><div id="flares"><kbd>F</kbd> Flares <b id="flaren"></b></div><div id="health" class="meter"><i></i><span>Health</span></div><div id="stam" class="meter"><i></i><span>Breath</span></div></div>
+  <canvas id="map" aria-label="Map"></canvas>
+</div>
+<div id="touch" hidden>
+  <button type="button" data-k="pause" aria-label="Pause">II</button><button type="button" data-k="map">Map</button>
+  <button type="button" data-k="flare">Flare</button><button type="button" data-k="crouch">Crouch</button><button type="button" data-k="run">Run</button><button type="button" data-k="use">Use</button>
+</div>
+<div id="knob" hidden><i></i></div>
+<main id="title">
+  <h1>The Last Afternoon</h1>
+  <p id="lead">You are 66 million years in the past. The asteroid lands in nineteen minutes, and the gate home has no power.</p>
+  <div id="load"><div class="bar"><i id="bar"></i></div><p id="note">Loading the valley</p></div>
+  <nav id="menu" hidden></nav>
+</main>
+<section id="sheet" hidden></section>
+<div id="curtain"><p id="curtaint"></p></div>
+<p id="fps" hidden></p>
+<noscript>This game needs JavaScript.</noscript>
+<script src="js/boot.js"></script>
+<script src="js/core-wasm.js"></script>
+<script src="js/core.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/shaders-world.js"></script>
+<script src="js/shaders-screen.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/manifest.js"></script>
+<script src="js/suits.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/story.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
