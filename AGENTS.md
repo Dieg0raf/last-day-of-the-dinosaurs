@@ -24,6 +24,7 @@ Not checked yet:
 
 Known weak spots:
 
+- **Right after the impact film, a panicking herd animal can knock you out of the shade**, and the heat then kills you if you don't step back at once. The film places a small herd 17 metres or more from your rock (`cast` in `rust/src/stage.rs`) and lets it go one second into the last shot, so the animals run past just as you get control back. Seen once in four runs. Starting them further away, or making them run away from you, should fix it.
 - A faint comb pattern on the storm cloud when you zoom in.
 - Lying animals stay level on a slope.
 - Dust from a herd can hide the animals.
