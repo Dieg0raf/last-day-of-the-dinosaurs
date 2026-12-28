@@ -1,14 +1,14 @@
 // Keyboard, mouse and touch, turned into a few plain numbers for the game to read.
 (() => {
 const I = LA.input = { move: [0, 0], look: [0, 0], sprint: false, crouch: false, jump: false, zoom: false, use: false, sens: 1, invert: false, live: false, locked: false, canLock: true, on: {} };
-const down = new Set(), KEY = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', ArrowLeft: 'tl', ArrowRight: 'tr', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump', KeyE: 'use', Enter: 'use', KeyZ: 'zoom' }, TAP = { KeyC: 'crouch', KeyF: 'flare', KeyM: 'map', KeyP: 'pause', Escape: 'pause' };
+const down = new Set(), KEY = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', ArrowLeft: 'tl', ArrowRight: 'tr', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump', KeyE: 'use', Enter: 'use', KeyZ: 'zoom' }, TAP = { KeyC: 'crouch', KeyF: 'flare', KeyM: 'map', Tab: 'map', KeyH: 'help', KeyP: 'pause', Escape: 'pause' };
 let canvas, drag = null; const fire = (n, ...a) => I.on[n] && I.on[n](...a);
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return; if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || (!I.live && e.target.tagName === 'BUTTON')) { if (e.code !== 'Escape') return; }
   if (I.live && (KEY[e.code] || TAP[e.code])) e.preventDefault(); if (e.repeat) return; if (KEY[e.code]) down.add(KEY[e.code]); if (TAP[e.code]) fire(TAP[e.code]); fire('any', e.code);
 });
-addEventListener('keyup', e => { if (KEY[e.code]) down.delete(KEY[e.code]); }); addEventListener('blur', () => I.clear());
-I.clear = () => { down.clear(); drag = null; stick = null; I.stickAt = [0, 0]; I.mouseZoom = false; touchHeld.clear(); };
+addEventListener('keyup', e => { if (KEY[e.code]) down.delete(KEY[e.code]); if (e.code === 'KeyF') fire('throw'); }); addEventListener('blur', () => I.clear());
+I.clear = () => { down.clear(); drag = null; stick = null; I.stickAt = [0, 0]; I.mouseZoom = false; touchHeld.clear(); fire('calm'); };
 let stick = null, lookT = null; const touchHeld = I.held = new Set(); I.stickAt = [0, 0];
 const turn = (dx, dy, k) => { if (Math.abs(dx) > 400 || Math.abs(dy) > 400) return; I.look[0] += dx * k * I.sens; I.look[1] += dy * k * I.sens * (I.invert ? -1 : 1); };
 I.start = cv => {

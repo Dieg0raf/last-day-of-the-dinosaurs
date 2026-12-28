@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The Last Afternoon</title>
-<meta name="description" content="The Last Afternoon: a third-person 3D dinosaur game with a choice of armour and costumes that runs in the browser, set 66 million years ago on the day the Chicxulub asteroid lands. Walk past herds of Triceratops, Edmontosaurus and Alamosaurus, collect three power cells from stations near a Tyrannosaurus rex and a raptor pack, then survive the impact, shown at its real speed, and go home through the gate.">
+<meta name="description" content="The Last Afternoon: a third-person 3D dinosaur game with a choice of armour and costumes that runs in the browser, set 66 million years ago on the day the Chicxulub asteroid lands. Look over the valley through a field scope, mark what you find on a hand-drawn map, and get three of five power cells out of trouble with the help of a charging Triceratops, the wind, a flare or a swinging tail. Then survive the impact, shown at its real speed, and go home through the gate.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#20281d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6b3c'/%3E%3Cpath d='M6 24c4-1 6-4 7-8 1-5 4-8 9-8 3 0 5 2 5 4 0 3-3 3-6 4-3 1-3 3-3 8' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -15,20 +15,23 @@
 <canvas id="view" tabindex="0" aria-label="The game view"></canvas>
 <div id="hurt"></div>
 <div id="hud" hidden>
-  <div id="task"><p id="taskn"></p><p id="taskt"></p><p id="tasks"></p></div>
+  <canvas id="over" aria-hidden="true"></canvas>
+  <div id="lens" aria-hidden="true"><svg viewBox="-100 -100 200 200"><circle r="97"/><path d="M-97 0H-12M12 0H97M0 12V97M0-97V-12"/><path class="t" d="M20-2V2M40-3V3M60-2V2M80-3V3M-20-2V2M-40-3V3M-60-2V2M-80-3V3M-2 20H2M-3 40H3M-2 60H2M-3 80H3"/><circle class="got" r="11"/></svg><p id="lenst"></p><p id="lensd"></p></div>
+  <div id="task"><p id="taskt"></p><p id="tasks"></p><div id="cells" role="img"></div><p id="hint"><b></b><span></span><i><kbd>H</kbd> <span></span></i></p></div>
+  <canvas id="compass" aria-hidden="true"></canvas><p id="wind"></p>
   <div id="clock"><p id="clockt"></p><p id="clockl"></p></div>
-  <div id="ring"></div>
-  <div id="mark"><svg viewBox="0 0 44 52" aria-hidden="true"><path class="pin" d="M22 50 9.5 34.8A17 17 0 1 1 34.5 34.8z"/><circle cx="22" cy="20" r="6.5"/></svg><i class="arrow"></i><b id="markd"></b></div>
+  <canvas id="toast" width="296" height="336" aria-hidden="true"></canvas>
   <p id="warn" role="status"></p>
   <div id="ask"><kbd>E</kbd><span><b id="askt"></b><i><i id="askr"></i></i></span></div>
+  <div id="shade"><svg viewBox="0 0 74 40" aria-hidden="true"><path class="ray" d="M2 9H29M2 20H29M2 31H29"/><path class="ray in" d="M31 9H56M31 20H54M31 31H56"/><path class="rock" d="M31 38 33 13 38 4 46 7 49 38z"/><path class="me" d="M62 38V27M58 38 62 28 66 38M57 22 62 18 67 22"/><circle class="me" cx="62" cy="11" r="3.4"/></svg><b id="shadet"></b></div>
   <div id="say" aria-live="polite"><b id="saywho">Mara</b><span id="sayt"></span></div>
-  <div id="help"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span><kbd>Shift</kbd> run</span><span><kbd>C</kbd> crouch</span><span><kbd>M</kbd> map</span></div>
+  <div id="help"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span><kbd>Shift</kbd> run</span><span><kbd>Right mouse</kbd> scope</span><span><kbd>M</kbd> map</span><span><kbd>H</kbd> hint</span></div>
   <div id="body"><div id="flares"><kbd>F</kbd> Flares <b id="flaren"></b></div><div id="health" class="meter"><i></i><span>Health</span></div><div id="stam" class="meter"><i></i><span>Breath</span></div></div>
-  <canvas id="map" aria-label="Map"></canvas>
+  <canvas id="map" role="img" aria-label="Your hand-drawn map"></canvas>
 </div>
 <div id="touch" hidden>
-  <button type="button" data-k="pause" aria-label="Pause">II</button><button type="button" data-k="map">Map</button>
-  <button type="button" data-k="flare">Flare</button><button type="button" data-k="crouch">Crouch</button><button type="button" data-k="run">Run</button><button type="button" data-k="use">Use</button>
+  <button type="button" data-k="pause" aria-label="Pause">II</button><button type="button" data-k="map">Map</button><button type="button" data-k="help">Hint</button>
+  <button type="button" data-k="zoom">Scope</button><button type="button" data-k="flare">Flare</button><button type="button" data-k="crouch">Crouch</button><button type="button" data-k="run">Run</button><button type="button" data-k="use">Use</button>
 </div>
 <div id="knob" hidden><i></i></div>
 <main id="title">
@@ -45,16 +48,26 @@
 <script src="js/core-wasm.js"></script>
 <script src="js/core.js"></script>
 <script src="js/gl.js"></script>
+<script src="js/horizon.js"></script>
 <script src="js/shaders-world.js"></script>
+<script src="js/blast.js"></script>
+<script src="js/plume.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/shaders-impact.js"></script>
 <script src="js/shaders-screen.js"></script>
+<script src="js/shaders-hits.js"></script>
 <script src="js/assets.js"></script>
 <script src="js/manifest.js"></script>
 <script src="js/suits.js"></script>
 <script src="js/render.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/input.js"></script>
+<script src="js/sketch.js"></script>
+<script src="js/sites.js"></script>
 <script src="js/story.js"></script>
+<script src="js/places.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/show.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -1,3 +1,5 @@
 .DS_Store
 rust/target/
+tools/node_modules/
+tools/out/
 *.log

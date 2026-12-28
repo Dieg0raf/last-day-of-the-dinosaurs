@@ -1,4 +1,6 @@
 // What you can wear. Every suit moves with the same clips; each file also says where its own joints are.
+// `earn` marks a suit that has to be won first: after so many `runs` home, with so many `cells`, or once so many of the
+// five `sites` were solved over all your games. Take it out and the suit is free.
 LA.suits = [
   { id: 'knight', name: 'White Knight', line: 'White plate, gold edges', by: 'dangry', url: 'https://sketchfab.com/3d-models/6234171380f14c77b3d89efe973e9fab', changed: 'recoloured and given joints' },
   { id: 'guard', name: 'Golden Guard', line: 'Gilded plate and a closed visor', by: 'SuperKapoo913', url: 'https://sketchfab.com/3d-models/b7bba7eddb13470b88eb8b24531cb6b3' },
