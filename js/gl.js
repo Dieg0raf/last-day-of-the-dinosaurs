@@ -21,7 +21,7 @@ G.programs = () => progs.length;
 G.check = P => {
   if (!gl.getProgramParameter(P.p, gl.LINK_STATUS)) { const l = [gl.getShaderInfoLog(P.a), gl.getShaderInfoLog(P.b), gl.getProgramInfoLog(P.p)].filter(Boolean).join('\n'); throw new Error('Shader "' + P.name + '" failed: ' + l.slice(0, 900)); }
   const n = gl.getProgramParameter(P.p, gl.ACTIVE_UNIFORMS); gl.useProgram(P.p); let unit = 0;
-  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(P.p, i), nm = a.name.replace('[0]', ''), l = gl.getUniformLocation(P.p, a.name); if (!l) continue; P.u[nm] = l; if ([gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_ARRAY_SHADOW, gl.UNSIGNED_INT_SAMPLER_2D].includes(a.type)) { P.u[nm] = { unit, kind: a.type === gl.SAMPLER_2D ? gl.TEXTURE_2D : gl.TEXTURE_2D_ARRAY }; gl.uniform1i(l, unit++); } }
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(P.p, i), nm = a.name.replace('[0]', ''), l = gl.getUniformLocation(P.p, a.name); if (!l) continue; P.u[nm] = l; if ([gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_ARRAY_SHADOW, gl.UNSIGNED_INT_SAMPLER_2D, gl.SAMPLER_3D].includes(a.type)) { P.u[nm] = { unit, kind: a.type === gl.SAMPLER_2D ? gl.TEXTURE_2D : a.type === gl.SAMPLER_3D ? gl.TEXTURE_3D : gl.TEXTURE_2D_ARRAY }; gl.uniform1i(l, unit++); } }
   const b = gl.getUniformBlockIndex(P.p, 'Frame'); if (b !== gl.INVALID_INDEX) gl.uniformBlockBinding(P.p, b, 0); P.ok = true;
 };
 G.finish = () => progs.forEach(G.check);
@@ -31,9 +31,9 @@ G.tex = (P, name, t) => { const s = P.u[name]; if (!s) return; if (bound[s.unit]
 G.forget = () => { bound.fill(null); cur = null; };
 // ---- textures
 G.texture = (w, h, ifmt, fmt, type, o = {}) => {
-  const t = gl.createTexture(), T = o.layers ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D; gl.activeTexture(gl.TEXTURE0 + 31 % 16); bound[15] = null; gl.bindTexture(T, t); const lv = o.mips ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1;
-  if (o.layers) gl.texStorage3D(T, lv, ifmt, w, h, o.layers); else gl.texStorage2D(T, lv, ifmt, w, h);
-  const f = o.near ? gl.NEAREST : gl.LINEAR; gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, f); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, o.mips ? gl.LINEAR_MIPMAP_LINEAR : f); const wr = o.wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(T, gl.TEXTURE_WRAP_S, o.wrapS ? gl.REPEAT : wr); gl.texParameteri(T, gl.TEXTURE_WRAP_T, wr);
+  const t = gl.createTexture(), T = o.depth ? gl.TEXTURE_3D : o.layers ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D; gl.activeTexture(gl.TEXTURE0 + 31 % 16); bound[15] = null; gl.bindTexture(T, t); const lv = o.mips ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1;
+  if (o.layers || o.depth) gl.texStorage3D(T, lv, ifmt, w, h, o.layers || o.depth); else gl.texStorage2D(T, lv, ifmt, w, h);
+  const f = o.near ? gl.NEAREST : gl.LINEAR; gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, f); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, o.mips ? gl.LINEAR_MIPMAP_LINEAR : f); const wr = o.wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(T, gl.TEXTURE_WRAP_S, o.wrapS ? gl.REPEAT : wr); gl.texParameteri(T, gl.TEXTURE_WRAP_T, wr); if (o.depth) gl.texParameteri(T, gl.TEXTURE_WRAP_R, wr);
   if (o.aniso && G.aniso) gl.texParameterf(T, G.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(o.aniso, gl.getParameter(G.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); if (o.compare) { gl.texParameteri(T, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(T, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); }
   if (o.data) gl.texSubImage2D(T, 0, 0, 0, w, h, fmt, type, o.data); return t;
 };

@@ -1,0 +1,2 @@
+// Borrow three small shaders from the game (its block of noise, its glare, its film curve) without loading the rest of it.
+(() => { const take = (file, name) => { const q = new XMLHttpRequest(); q.open('GET', file, false); q.send(); const t = q.responseText, i = t.indexOf('S.' + name + ' = `') + name.length + 6; return t.slice(i, t.indexOf('`;', i)); }; const S = LA.glsl; S.volF = take('/js/shaders-impact.js', 'volF'); S.bloomF = take('/js/shaders-screen.js', 'bloomF').replace('min(c,vec3(600.))', 'c'); S.postF = take('/js/shaders-screen.js', 'postF'); })();

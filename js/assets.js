@@ -1,7 +1,7 @@
 // Turns the packed files into textures and meshes on the graphics card.
 (() => {
-const G = LA.gl, A = LA.assets = { trees: [], solids: [], ferns: [], beasts: [], heroes: {}, gear: {}, props: {} };
-A.files = ['skin', 'a_rex', 'a_trike', 'a_edmo', 'a_pachy', 'a_stru', 'a_quet', 'a_raptor', 'a_alamo', 't_jaca', 't_pine', 't_fir', 't_isl1', 't_isl2', 't_smal', 't_pach', 't_shru', 'far', 'solids', 'cover', 'ground', 'sky', 'gear', 'props'];
+const G = LA.gl, A = LA.assets = { trees: [], solids: [], ferns: [], beasts: [], heroes: {}, gear: {}, props: {}, wild: [] };
+A.files = ['skin', 'a_rex', 'a_trike', 'a_edmo', 'a_pachy', 'a_stru', 'a_quet', 'a_raptor', 'a_alamo', 't_jaca', 't_pine', 't_fir', 't_isl1', 't_isl2', 't_smal', 't_pach', 't_shru', 'far', 'solids', 'cover', 'ground', 'gear', 'props', 'sky', 'wild', 'found', 'kit'];
 A.sizes = {};   // filled in by manifest.js, so the loading bar is honest
 const TREE = ['jaca', 'pine', 'fir', 'isl1', 'isl2', 'smal', 'pach', 'shru'], KIND = ['rex', 'trike', 'edmo', 'pachy', 'stru', 'quet', 'raptor', 'alamo'];
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(s.remove()); s.onerror = () => no(new Error('A game file did not arrive: ' + src)); document.head.append(s); });
@@ -35,15 +35,17 @@ A.load = async (max, step) => {
       const H = A.heroes[n] = { rest: h.rest, turn: h.turn, lo: h.lo, hi: h.hi, n: h.ni, at: o[5], vao: G.vao(vb, ib, [[0, 4, gl.UNSIGNED_SHORT, true, 8, o[0]], [1, 4, gl.BYTE, true, 4, o[1]], [2, 2, gl.UNSIGNED_SHORT, true, 4, o[2]], [3, 4, gl.UNSIGNED_BYTE, false, 4, o[3]], [6, 4, gl.UNSIGNED_BYTE, true, 4, o[4]]]) };
       H.a = G.join([a], ...sz(a), SOLID, SR); H.nm = G.join([nn], ...sz(nn), RAW); H.m = G.join([m], ...sz(m), RAW);
     },
+    async wild() { const P = LA.packs.wild, [vb, ib] = buffers(P.bufs.bin), bare = o => [[0, 4, gl.UNSIGNED_SHORT, true, 8, o[0]], [1, 4, gl.BYTE, true, 4, o[1]]]; A.wild = P.head.items.map(h => ({ name: h.name, lo: h.lo, hi: h.hi, lods: h.lods.map(l => { const e = {}; for (const k in l) e[k] = mesh(vb, ib, h, k === 'rock' ? bare : stand).make(l[k]); return e; }) })); },
     async cover() { await build.set('cover', A.ferns); const [a, n, m] = await Promise.all([im('cover', 'ca'), im('cover', 'cn'), im('cover', 'cm')]); const s = sz(a), z = LA.packs.cover.head.size; A.cards = { size: new Float32Array(z.flat()), a: G.join([a, m], ...s, LINRGB, SR), n: G.join([n], ...sz(n), RAW) }; },
     async ground() {
       const s = small ? 512 : 1024, o = { mips: true, wrap: true, layers: 8, aniso: small ? 4 : 8 }; A.gA = G.texture(s, s, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, o); A.gN = G.texture(s, s, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, o);
       await Promise.all([...Array(8).keys()].map(async i => { const [a, n] = await Promise.all([im('ground', 'a' + i, s), im('ground', 'n' + i, s)]); G.join([a], s, s, SOLID, { into: A.gA, layer: i }); G.join([n], s, s, RAW, { into: A.gN, layer: i }); })); G.mips(A.gA, gl.TEXTURE_2D_ARRAY); G.mips(A.gN, gl.TEXTURE_2D_ARRAY);
     },
-    async sky() { const a = await im('sky', 'sky', Math.min(G.maxTex, small ? 4096 : 8192)); const [w, h] = sz(a); A.sky = G.join([a], w, h, RAW, { aniso: 1 }); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, A.sky); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); G.forget(); A.skyHead = LA.packs.sky.head; },
-    async props() { const P = LA.packs.props, [vb, ib] = buffers(P.bufs.bin), at = o => [[0, 4, gl.UNSIGNED_SHORT, true, 8, o[0]], [1, 4, gl.BYTE, true, 4, o[1]], [2, 4, gl.UNSIGNED_BYTE, true, 4, o[2]], [3, 4, gl.UNSIGNED_BYTE, true, 4, o[3]]]; for (const h of P.head.items) { const e = h.lods[0]; A.props[h.name] = { lo: h.lo, hi: h.hi, n: e.ni, at: e.off[4], vao: G.vao(vb, ib, at(e.off)) }; } },
+    async sky() { const [a, b] = await Promise.all([im('sky', 'a', G.maxTex), im('sky', 'b', G.maxTex)]), z = new Blob([LA.bytes(LA.packs.sky.bufs.mid)]).stream().pipeThrough(new DecompressionStream('gzip')); A.sky = { ...LA.packs.sky.head, a, b, mid: new Uint8Array(await new Response(z).arrayBuffer()) }; },
+    async kit() { await build.props('kit'); const im8 = await Promise.all([0, 1, 2, 3, 4, 5].map(i => im('kit', 'd' + i))), s = im8[0].width; A.kitT = G.texture(s, s, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, { mips: true, wrap: true, layers: 6, aniso: 4 }); im8.forEach((d, i) => G.join([d], s, s, RAW, { into: A.kitT, layer: i })); G.mips(A.kitT, gl.TEXTURE_2D_ARRAY); },
+    async props(pack = 'props') { const P = LA.packs[pack], [vb, ib] = buffers(P.bufs.bin), at = o => [[0, 4, gl.UNSIGNED_SHORT, true, 8, o[0]], [1, 4, gl.BYTE, true, 4, o[1]], [2, 4, gl.UNSIGNED_BYTE, true, 4, o[2]], [3, 4, gl.UNSIGNED_BYTE, true, 4, o[3]]]; const raw = pack === 'kit' && LA.bytes(P.bufs.bin); for (const h of P.head.items) { const e = h.lods[0]; A.props[h.name] = { raw: raw && { b: raw, ...e }, lo: h.lo, hi: h.hi, n: e.ni, at: e.off[4], vao: G.vao(vb, ib, at(e.off)) }; } },
   };
-  const how = n => n === 'skin' ? build.skin() : n.startsWith('a_') ? build.beast(n.slice(2)) : n.startsWith('h_') ? build.hero(n.slice(2)) : n.startsWith('t_') ? build.tree(n.slice(2)) : n === 'solids' ? build.set('solids', A.solids) : n === 'gear' ? build.set('gear', A.gear) : build[n]();
+  const how = n => n === 'skin' ? build.skin() : n.startsWith('a_') ? build.beast(n.slice(2)) : n.startsWith('h_') ? build.hero(n.slice(2)) : n.startsWith('t_') ? build.tree(n.slice(2)) : n === 'solids' ? build.set('solids', A.solids) : n === 'gear' || n === 'found' ? build.set(n, A.gear) : build[n]();
   /** A suit that was not loaded at the start. */
   A.suit = async n => { if (!A.heroes[n]) { await fetchPack('h_' + n); await build.hero(n); delete LA.packs['h_' + n]; G.forget(); } return A.heroes[n]; };
   const total = A.files.reduce((s, n) => s + (A.sizes[n] || 1), 0); let done = 0; const todo = [...A.files];

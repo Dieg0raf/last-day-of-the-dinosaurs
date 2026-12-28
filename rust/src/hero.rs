@@ -5,7 +5,7 @@ use crate::math::*; use crate::player::Player; use crate::terrain::Ground; use s
 pub const N: usize = 26;
 static MOVES: &[u8] = include_bytes!("moves.bin");     // baked from the Universal Animation Library (CC0)
 const PARENT: [usize; N] = [0, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20, 9, 22, 13, 24];
-const IDLE: usize = 0; const WALK: usize = 1; const JOG: usize = 2; const SPRINT: usize = 3; const CROUCH: usize = 4; const SNEAK: usize = 5; const AIR: usize = 7; const LAND: usize = 8; const DEATH: usize = 9; const HIT: usize = 10; const REACH: usize = 11; const ROLL: usize = 12;
+const IDLE: usize = 0; const WALK: usize = 1; const JOG: usize = 2; const SPRINT: usize = 3; const CROUCH: usize = 4; const SNEAK: usize = 5; pub const AIR: usize = 7; const LAND: usize = 8; pub const DEATH: usize = 9; pub const HIT: usize = 10; const REACH: usize = 11; const ROLL: usize = 12; pub const STRUCK: usize = 13; pub const KNEEL: usize = 14; pub const LIMP: usize = 15;
 const START: [f32; 4] = [0.0, 0.20, 0.10, 0.14];       // where in each clip the left foot is planted
 const STRIDE: [f32; 4] = [0.0, 1.31, 5.50, 5.94];      // metres covered by one full cycle
 
@@ -14,11 +14,12 @@ struct Clip { n: usize, dur: f32, at: usize }
 #[derive(Clone, Copy)]
 struct Pose { q: [Q; N], hips: V3 }
 pub struct Hero {
-    clips: Vec<Clip>, rest0: [V3; N], pub rig: [f32; N * 7], rest: [V3; N], turn: [Q; N], k: f32, pub heading: f32, q: [Q; N], p: [V3; N], t: f32, air: f32, land: f32, fell: f32, dead: f32, hit: f32, reach: f32, reach_t: f32, down0: f32, lean: f32, tilt: f32, look: (f32, f32), speed: f32, drop: f32, foot: [f32; 2], last: f32, was_air: bool,
+    clips: Vec<Clip>, rest0: [V3; N], pub rig: [f32; N * 7], rest: [V3; N], turn: [Q; N], k: f32, pub heading: f32, q: [Q; N], p: [V3; N], t: f32, air: f32, land: f32, fell: f32, dead: f32, hit: f32, reach: f32, reach_t: f32, down0: f32, lean: f32, tilt: f32, look: (f32, f32), speed: f32, drop: f32, foot: [f32; 2], last: f32, was_air: bool, was: Pose,
 }
 fn f(at: usize) -> f32 { f32::from_le_bytes([MOVES[at], MOVES[at + 1], MOVES[at + 2], MOVES[at + 3]]) }
 /// Cycles a second that people use at this speed.
 pub fn cadence(v: f32) -> f32 { if v < 1.65 { lerp(0.62, 0.86, clamp(v / 1.65, 0.0, 1.0)) } else { lerp(0.86, 1.44, smooth(1.2, 6.6, v)) } }
+pub fn blend(a: Q, b: Q, t: f32) -> Q { slerpish(a, b, t) }
 fn slerpish(a: Q, b: Q, t: f32) -> Q { let d = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; let s = if d < 0.0 { -t } else { t }; let u = 1.0 - t; let q = Q { x: a.x * u + b.x * s, y: a.y * u + b.y * s, z: a.z * u + b.z * s, w: a.w * u + b.w * s }; let l = 1.0 / (q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w).sqrt(); Q { x: q.x * l, y: q.y * l, z: q.z * l, w: q.w * l } }
 impl Pose { fn mix(&mut self, o: &Pose, t: f32) { if t < 0.002 { return; } for i in 0..N { self.q[i] = slerpish(self.q[i], o.q[i], t); } self.hips = self.hips.mix(o.hips, t); } }
 /// The shortest turn that takes direction `a` onto `b`.
@@ -28,7 +29,7 @@ impl Hero {
     pub fn new() -> Hero {
         let nc = u32::from_le_bytes([MOVES[0], MOVES[1], MOVES[2], MOVES[3]]) as usize; let mut clips = vec![]; let mut at = 8 + nc * 12; let mut rest0 = [V3::default(); N]; for r in rest0.iter_mut() { *r = v3(f(at), f(at + 4), f(at + 8)); at += 12; }
         for c in 0..nc { let o = 8 + c * 12; let n = u32::from_le_bytes([MOVES[o], MOVES[o + 1], MOVES[o + 2], MOVES[o + 3]]) as usize; clips.push(Clip { n, dur: f(o + 4), at }); at += n * N * 8 + n * 12; }
-        let mut h = Hero { clips, rest0, rig: [0.0; N * 7], rest: rest0, turn: [Q::default(); N], k: 1.0, heading: 0.0, q: [Q::default(); N], p: rest0, t: 0.0, air: 0.0, land: 9.0, fell: 0.0, dead: 0.0, hit: 0.0, reach: 0.0, reach_t: 0.0, down0: 0.0, lean: 0.0, tilt: 0.0, look: (0.0, 0.0), speed: 0.0, drop: 0.0, foot: [0.0; 2], last: 0.0, was_air: false };
+        let mut h = Hero { clips, rest0, rig: [0.0; N * 7], rest: rest0, turn: [Q::default(); N], k: 1.0, heading: 0.0, q: [Q::default(); N], p: rest0, t: 0.0, air: 0.0, land: 9.0, fell: 0.0, dead: 0.0, hit: 0.0, reach: 0.0, reach_t: 0.0, down0: 0.0, lean: 0.0, tilt: 0.0, look: (0.0, 0.0), speed: 0.0, drop: 0.0, foot: [0.0; 2], last: 0.0, was_air: false, was: Pose { q: [Q::default(); N], hips: V3::default() } };
         for i in 0..N { h.rig[i * 3] = rest0[i].x; h.rig[i * 3 + 1] = rest0[i].y; h.rig[i * 3 + 2] = rest0[i].z; h.rig[N * 3 + i * 4 + 3] = 1.0; } h
     }
     /// A new suit has been written into `rig`: joint places, then the turn from its rest pose to the clips' rest pose.
@@ -61,7 +62,7 @@ impl Hero {
         // the head follows where you look
         let live = if me.alive && me.down <= 0.0 { 1.0 - smooth(3.5, 6.5, v) * 0.5 } else { 0.0 }; let dy = wrap(me.yaw + PI - self.heading); let dy = if dy.abs() > 2.3 { 0.0 } else { clamp(dy, -1.1, 1.1) }; self.look = (damp(self.look.0, dy * live, 6.0, dt), damp(self.look.1, clamp(me.pitch, -0.7, 0.7) * live, 6.0, dt));
         for (i, a) in [(3usize, 0.22), (4, 0.5), (5, 0.8)] { let l = Q::axis(Y, self.look.0 * a) * Q::axis(X, -self.look.1 * a * 0.8); pose.q[i] = l * pose.q[i]; } for i in [6usize, 7, 8, 9, 10, 11, 12, 13, 22, 23, 24, 25] { pose.q[i] = Q::axis(Y, self.look.0 * 0.22) * pose.q[i]; }
-        // ---- joints, in the world
+        self.was = pose; // ---- joints, in the world
         let root = Q::axis(Y, self.heading) * Q::axis(X, self.tilt) * Q::axis(Z, self.lean); for i in 0..N { self.q[i] = root * (pose.q[i] * self.turn[i]); }
         let down = if me.grounded { me.land * 0.30 } else { 0.0 }; self.p[0] = me.pos + root.rot(pose.hips * self.k) + Y * (self.drop + down); for i in 1..N { let p = PARENT[i]; self.p[i] = self.p[p] + self.q[p].rot(self.rest[i] - self.rest[p]); }
         // feet on the ground under them, hips lowered to let the lower foot reach
@@ -73,6 +74,18 @@ impl Hero {
         let (a, k, e) = (self.p[h], self.p[h + 1], self.p[h + 2]); let (l1, l2) = ((k - a).len(), (e - k).len()); let to = t - a; let d = clamp(to.len(), 0.2, (l1 + l2) * 0.999); let u = to.norm(); let mid = a.mix(e, 0.5); let mut pole = k - mid; pole = pole - u * pole.dot(u); let front = Q::axis(Y, self.heading).rot(Z); if pole.len() < 0.02 { pole = front - u * front.dot(u); } let pole = pole.norm();
         let x = (l1 * l1 - l2 * l2 + d * d) / (2.0 * d); let y = (l1 * l1 - x * x).max(0.0).sqrt(); let k2 = a + u * x + pole * y; let e2 = a + u * d; self.q[h] = swing(k - a, k2 - a) * self.q[h]; self.q[h + 1] = swing(e - k, e2 - k2) * self.q[h + 1]; self.p[h + 1] = k2; self.p[h + 2] = e2;
     }
+    /// Place the whole body by hand, for the ways to die. Clips are laid one over another on top of the last pose you were in; `held` is the joint that sits at `at`.
+    /// `pull` lets the limbs hang: which way, and how much. `up` is the ground to stay above.
+    pub fn act(&mut self, at: V3, root: Q, held: Option<usize>, clips: &[(usize, f32, bool, f32)], pull: (V3, f32), up: Option<&Ground>) {
+        let mut pose = self.was; for &(c, x, turns, k) in clips { let a = self.at(c, x, turns); pose.mix(&a, k); } self.p[0] = at + root.rot(pose.hips * self.k); const HANG: [(usize, usize, f32); 9] = [(4, 5, 0.6), (7, 8, 1.0), (8, 9, 1.0), (11, 12, 1.0), (12, 13, 1.0), (14, 15, 0.8), (15, 16, 1.0), (18, 19, 0.8), (19, 20, 1.0)];
+        for i in 0..N { self.q[i] = root * (pose.q[i] * self.turn[i]); if pull.1 > 0.01 { if let Some(h) = HANG.iter().find(|h| h.0 == i) { let d = self.q[i].rot(self.rest[h.1] - self.rest[i]).norm(); self.q[i] = swing(d, d.mix(pull.0, pull.1 * h.2)) * self.q[i]; } } if i > 0 { let p = PARENT[i]; self.p[i] = self.p[p] + self.q[p].rot(self.rest[i] - self.rest[p]); } }
+        let mut off = held.map(|j| at - self.p[j]).unwrap_or_default(); if let Some(g) = up { let mut low = 0.0f32; for i in 0..22 { let q = self.p[i] + off; low = low.max(g.h(q.x, q.z) + if i == 5 { 0.12 } else { 0.07 } - q.y); } off.y += low; } for p in self.p.iter_mut() { *p += off; }
+    }
+    /// Bring a hand to a place, `k` of the way: 11 is the right arm, 7 the left.
+    pub fn arm(&mut self, h: usize, to: V3, k: f32) { let t = self.p[h + 2].mix(to, k); let old = self.q[h + 1]; self.leg(h, t); let d = self.q[h + 1] * Q { x: -old.x, y: -old.y, z: -old.z, w: old.w }; self.q[h + 2] = d * self.q[h + 2]; let hand = h + 2; for f in 22..N { if PARENT[f] == hand || PARENT[f] >= 22 && PARENT[PARENT[f]] == hand { let p = PARENT[f]; self.q[f] = d * self.q[f]; self.p[f] = self.p[p] + self.q[p].rot(self.rest[f] - self.rest[p]); } } }
+    pub fn joint(&self, i: usize) -> V3 { self.p[i] }
+    /// Somewhere on the body: along one of its bones, `u` picks which.
+    pub fn flesh(&self, u: f32, v: f32) -> V3 { let i = 1 + (u * 20.99) as usize; self.p[PARENT[i]].mix(self.p[i], v) }
     pub fn write(&self, out: &mut [f32]) { for i in 0..N { let r = self.q[i].rows(); let p = [self.p[i].x, self.p[i].y, self.p[i].z]; for a in 0..3 { let v = r[a]; let o = i * 12 + a * 4; out[o] = v.x; out[o + 1] = v.y; out[o + 2] = v.z; out[o + 3] = p[a] - v.dot(self.rest[i]); } } }
     pub fn hand(&self) -> V3 { self.p[13] }
     pub fn chest(&self) -> V3 { self.p[3] }

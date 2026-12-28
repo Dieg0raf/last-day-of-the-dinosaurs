@@ -1,0 +1,6 @@
+{
+  "name": "last-day-of-the-dinosaurs-tools",
+  "private": true,
+  "description": "Browser for the tests and for drawing the impact film. The game itself needs none of this.",
+  "dependencies": { "playwright-core": "1.66.1" }
+}
